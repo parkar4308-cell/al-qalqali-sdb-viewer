@@ -224,13 +224,15 @@ def test_geotiffs_exist_10m_epsg32640_finite() -> None:
 def test_16bit_pngs_and_web_assets() -> None:
     comp_png = SITE_DIR / "assets" / "psdb_composite_16bit.png"
     sing_png = SITE_DIR / "assets" / "psdb_single_16bit.png"
+    synth_png = SITE_DIR / "assets" / "psdb_synthetic_16bit.png"
     dims: set[tuple[int, int]] = set()
 
-    for png_path in (comp_png, sing_png):
+    for png_path in (comp_png, sing_png, synth_png):
         assert png_path.exists(), f"Missing 16-bit PNG: {png_path}"
         with Image.open(png_path) as im:
             assert im.mode == "I;16", f"{png_path.name} mode is {im.mode}, expected 'I;16'"
-            dims.add(im.size)
+            if png_path != synth_png:
+                dims.add(im.size)
             arr = np.array(im, dtype=np.uint16)
             unique_vals = len(np.unique(arr))
             assert unique_vals > 256, (
@@ -250,12 +252,16 @@ def test_16bit_pngs_and_web_assets() -> None:
 
     assert len(dims) == 1, f"Web asset dimensions mismatch: {dims}"
 
+    for synth_aux in ("synthetic_zone_mask.png", "genai_seafloor_texture.jpg", "genai_underwater_concept.jpg"):
+        p = SITE_DIR / "assets" / synth_aux
+        assert p.exists() and p.stat().st_size > 1024, f"Missing or empty synthetic/GenAI asset: {p}"
+
 
 def test_png16_js_matches_pil_pixel_for_pixel() -> None:
     png16_js = SITE_DIR / "js" / "png16.js"
     assert png16_js.exists(), "site/js/png16.js missing"
 
-    for asset_name in ("psdb_composite_16bit.png", "psdb_single_16bit.png"):
+    for asset_name in ("psdb_composite_16bit.png", "psdb_single_16bit.png", "psdb_synthetic_16bit.png"):
         png_path = SITE_DIR / "assets" / asset_name
         with Image.open(png_path) as im:
             expected = np.array(im, dtype=np.uint16)
@@ -315,8 +321,16 @@ def test_sdb_metadata_schema_and_winter_dates() -> None:
     for k in ("label", "bbox_wgs84", "crs_epsg", "pixel_size_m", "width_px", "height_px", "width_m", "height_m", "sources"):
         assert k in aoi, f"Missing aoi.{k}"
     assert "approximate area, not the official boundary" in aoi["label"].lower()
+    assert aoi["bbox_wgs84"] == [56.366, 25.321, 56.391, 25.344]
     assert aoi["crs_epsg"] == 32640
     assert aoi["pixel_size_m"] == 10
+
+    synth_meta_path = SITE_DIR / "data" / "synthetic_seafloor.json"
+    assert synth_meta_path.exists(), "site/data/synthetic_seafloor.json missing"
+    synth_meta = json.loads(synth_meta_path.read_text(encoding="utf-8"))
+    assert synth_meta.get("synthetic_only") is True
+    assert "not measured field data" in str(synth_meta.get("disclaimer", "")).lower()
+    assert int(synth_meta.get("outcrop_count", 0)) >= 100
 
     prov = meta["provenance"]
     for k in ("executed_source", "gee_script_status", "harmonization_note", "deterministic_only"):
@@ -429,10 +443,13 @@ def test_index_html_required_sections_and_content() -> None:
         "repro/01_gee_sdb_export.py",
         "repro/01b_stac_sdb_export.py",
         "repro/02_geotiff_to_web_assets.py",
+        "repro/03_generate_synthetic_seafloor.py",
         "repro/aoi_al_qalqali.geojson",
     ):
         assert rel in raw, f"Missing repro link '{rel}' in index.html"
         assert (SITE_DIR / rel).exists(), f"Missing target file site/{rel}"
+    assert "synthetic + generative ai concept" in low
+    assert "7hqr89pg+4x5" in low
 
 
 def test_asd_ste100_style_audit() -> None:
@@ -522,8 +539,13 @@ def test_local_http_server_all_assets_200() -> None:
                 "js/viewer.js",
                 "js/page.js",
                 "data/sdb_metadata.json",
+                "data/synthetic_seafloor.json",
                 "assets/psdb_composite_16bit.png",
                 "assets/psdb_single_16bit.png",
+                "assets/psdb_synthetic_16bit.png",
+                "assets/synthetic_zone_mask.png",
+                "assets/genai_seafloor_texture.jpg",
+                "assets/genai_underwater_concept.jpg",
                 "assets/water_mask_composite.png",
                 "assets/water_mask_single.png",
                 "assets/true_color_composite.png",
@@ -531,6 +553,7 @@ def test_local_http_server_all_assets_200() -> None:
                 "repro/01_gee_sdb_export.py",
                 "repro/01b_stac_sdb_export.py",
                 "repro/02_geotiff_to_web_assets.py",
+                "repro/03_generate_synthetic_seafloor.py",
                 "repro/aoi_al_qalqali.geojson",
             }
             for p in parser.hrefs + parser.srcs:

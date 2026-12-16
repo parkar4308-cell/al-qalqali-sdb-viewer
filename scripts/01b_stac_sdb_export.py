@@ -127,9 +127,6 @@ def query_winter_scenes(bbox_wgs84: list[float]) -> dict[str, list[dict[str, Any
     return by_winter
 
 
-MIN_AOI_WATER_PX = 100_000
-
-
 def select_and_process_scenes(
     by_winter: dict[str, list[dict[str, Any]]],
     sas_token: str,
@@ -138,6 +135,7 @@ def select_and_process_scenes(
     height_px: int,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Select and process 18 clear scenes across 3 winters + 1 noisier winter scene."""
+    min_water_px = max(2000, int(width_px * height_px * 0.25))
     processed_comp: list[dict[str, Any]] = []
     used_dates: set[str] = set()
     env_opts = {
@@ -153,10 +151,10 @@ def select_and_process_scenes(
                 if dt_date in used_dates:
                     continue
                 res = process_scene(feat, sas_token, dst_transform, width_px, height_px)
-                if res["valid_water_pixels"] < MIN_AOI_WATER_PX:
+                if res["valid_water_pixels"] < min_water_px:
                     print(
                         f"  [SKIP] {res['date']} | {res['scene_id']} | "
-                        f"water_px={res['valid_water_pixels']} < {MIN_AOI_WATER_PX}"
+                        f"water_px={res['valid_water_pixels']} < {min_water_px}"
                     )
                     continue
                 picked.append(res)
@@ -190,7 +188,7 @@ def select_and_process_scenes(
         processed_single: dict[str, Any] | None = None
         for feat in candidates:
             res = process_scene(feat, sas_token, dst_transform, width_px, height_px)
-            if res["valid_water_pixels"] >= MIN_AOI_WATER_PX:
+            if res["valid_water_pixels"] >= min_water_px:
                 processed_single = res
                 print(
                     f"  [SINGLE] {res['date']} | {res['platform']} | "
@@ -264,6 +262,21 @@ def process_scene(
     refl = {b: harmonize_reflectance(raw[b], scene_date) for b in ("B02", "B03", "B04", "B08")}
     ndwi = (refl["B03"] - refl["B08"]) / np.maximum(refl["B03"] + refl["B08"], 1e-6)
     water_mask = valid_mask & (ndwi > 0.0)
+    if int(water_mask.sum()) < 200:
+        return {
+            "scene_id": feat["id"],
+            "date": scene_date,
+            "platform": props.get("platform", "Sentinel-2"),
+            "cloud_cover_pct": round(float(props.get("eo:cloud_cover", 0.0)), 4),
+            "processing_baseline": str(props.get("s2:processing_baseline", "")),
+            "valid_water_pixels": int(water_mask.sum()),
+            "total_water_candidates": int((ndwi > 0.0).sum()),
+            "hedley_b2_slope": 0.0,
+            "hedley_b3_slope": 0.0,
+            "hedley_b4_slope": 0.0,
+            "bands": {},
+            "water_mask": water_mask,
+        }
 
     # Distance from non-water in metres for selecting optically deep offshore pixels
     dist_m = ndimage.distance_transform_edt(ndwi > 0.0) * PIXEL_SIZE_M

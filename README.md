@@ -1,4 +1,4 @@
-# Al Qalqali Marine Area 3D Seabed Relative Depth Viewer
+# Al Qalqali Marine Reserve 3D Seabed Relative Depth Viewer
 
 Open the live viewer here: [https://parkar4308-cell.github.io/al-qalqali-sdb-viewer/](https://parkar4308-cell.github.io/al-qalqali-sdb-viewer/)
 
@@ -7,16 +7,16 @@ Inspect the source repository here: [https://github.com/parkar4308-cell/al-qalqa
 ## Area of Interest
 
 * **Label:** `approximate area, not the official boundary`
-* **WGS84 Bounding Box:** `[56.3400, 25.2805, 56.3950, 25.3650]`
-* **Sources:** OpenStreetMap Relation `12497695` (Khorfakkan), OpenStreetMap `872858693` (Qidfa), and Sharjah Emiri Decree No. 68 of 2025.
+* **WGS84 Bounding Box:** `[56.3660, 25.3210, 56.3910, 25.3440]`
+* **Sources:** Al Qalqali Beach Plus Code `7HQR89PG+4X5` (`25.335250 N, 56.377379 E`), OpenStreetMap Relation `12497695` (Khorfakkan), OpenStreetMap `872858693` (Qidfa), and Sharjah Emiri Decree No. 68 of 2025.
 
 ## Method and Provenance
 
 * **Relative Units:** All heights show `relative depth, not metres`.
-* **Deterministic Processing:** All scripts use deterministic equations only. They do not use generative AI or synthetic terrain.
-* **Google Earth Engine Script:** Script `scripts/01_gee_sdb_export.py` defines the `COPERNICUS/S2_SR_HARMONIZED` workflow and awaits local Google Earth Engine authentication.
-* **Executed Satellite Pipeline:** Script `scripts/01b_stac_sdb_export.py` runs the identical Stumpf and Hedley equations on official ESA Copernicus Sentinel-2 L2A COGs from Microsoft Planetary Computer STAC.
+* **Deterministic Sentinel-2 Pipeline:** Script `scripts/01b_stac_sdb_export.py` runs Stumpf and Hedley equations on official ESA Copernicus Sentinel-2 L2A COGs via Microsoft Planetary Computer STAC.
+* **Google Earth Engine Script:** Script `scripts/01_gee_sdb_export.py` defines the `COPERNICUS/S2_SR_HARMONIZED` export workflow and awaits local Google Earth Engine authentication.
 * **Asset Conversion:** Script `scripts/02_geotiff_to_web_assets.py` converts 10 m `EPSG:32640` GeoTIFF rasters into 16-bit grayscale PNG heightmaps, water masks, RGB textures, and JSON metadata.
+* **Synthetic Underwater Mode:** Script `scripts/03_generate_synthetic_seafloor.py` and the Generative AI textures create a `SYNTHETIC + GENERATIVE AI CONCEPT - NOT MEASURED FIELD DATA` 5 m underwater seafloor layer separate from the measured 10 m product.
 
 ## Local Run Instructions (PowerShell 5.1)
 

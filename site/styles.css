@@ -805,3 +805,74 @@ input[type="range"]:focus-visible {
   margin: 0;
   max-width: 72ch;
 }
+
+/* Synthetic + Generative AI Underwater Concept additions */
+.synthetic-canvas-badge {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 4;
+  padding: 0.35rem 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid #f4b28f;
+  background: rgba(124, 34, 15, 0.92);
+  color: #fff7f4;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+.preset-btn-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.action-btn-secondary {
+  background: var(--surface-card);
+  color: var(--accent-depth-strong);
+  border: 1px solid var(--accent-depth);
+  font-size: 0.84rem;
+  padding: 0.45rem 0.5rem;
+}
+
+.action-btn-secondary:hover {
+  background: #e6f3f6;
+}
+
+.concept-gallery {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 1.15rem;
+  margin-top: 0.9rem;
+}
+
+@media (max-width: 820px) {
+  .concept-gallery {
+    grid-template-columns: 1fr;
+  }
+}
+
+.concept-figure {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+}
+
+.concept-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 360px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+
+.concept-figure figcaption {
+  margin-top: 0.55rem;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
