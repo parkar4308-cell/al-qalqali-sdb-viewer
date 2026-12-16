@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Al Qalqali Marine Area 3D Seabed Relative Depth Viewer</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230b6e84'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three/three.module.js",
+          "three/addons/": "./vendor/three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+    <header class="site-header">
+      <div class="container">
+        <div class="header-top">
+          <h1>Al Qalqali Marine Area 3D Seabed Viewer</h1>
+          <span class="aoi-badge">approximate area, not the official boundary</span>
+        </div>
+        <p class="hero-lead">
+          This viewer renders relative seabed relief from winter Sentinel-2 L2A satellite imagery.
+        </p>
+        <p class="hero-meta">
+          WGS84 bounding box <code>[56.3400, 25.2805, 56.3950, 25.3650]</code> references
+          OpenStreetMap Relation 12497695 (Khorfakkan: 25.2605724 to 25.4201951 N, 56.2095438 to 56.3812886 E),
+          OpenStreetMap 872858693 (Qidfa: 25.2804622 to 25.3262107 N, 56.3462507 to 56.3810187 E),
+          and Sharjah Emiri Decree No. 68 of 2025.
+        </p>
+        <p class="hero-meta" id="aoi-dimensions">
+          Grid metadata loads from <code>data/sdb_metadata.json</code>.
+        </p>
+
+        <nav class="section-nav" aria-label="Page sections">
+          <ul>
+            <li><a href="#viewer-section">3D Viewer</a></li>
+            <li><a href="#method-section">Method</a></li>
+            <li><a href="#data-section">Data</a></li>
+            <li><a href="#limits-section">Limits</a></li>
+            <li><a href="#field-data-section">In-Field Data</a></li>
+            <li><a href="#next-steps-section">ICESat-2 Calibration</a></li>
+            <li><a href="#repro-section">Reproducibility</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+      <div class="container">
+        <div id="file-protocol-notice" class="notice-banner" role="alert" hidden>
+          <p><strong>Local server required.</strong> Your browser blocks data fetches over the <code>file://</code> protocol.</p>
+          <p>Run this PowerShell 5.1 command from the project root folder:</p>
+          <p><code>Set-Location site; python -m http.server 8000</code></p>
+          <p>Open <code>http://localhost:8000</code> in your browser.</p>
+        </div>
+
+        <section id="viewer-section" class="page-section" aria-labelledby="heading-viewer">
+          <h2 id="heading-viewer">1. The 3D Viewer</h2>
+          <p class="section-prose">
+            Inspect the 10 m seabed surface from multiple angles. Compare the multi-date winter composite against a single winter scene.
+          </p>
+
+          <div class="viewer-layout">
+            <div class="viewer-stage-wrap">
+              <div id="viewer-viewport" class="viewer-viewport">
+                <canvas
+                  id="seabed-canvas"
+                  aria-label="Interactive 3D seabed relative depth surface for Al Qalqali"
+                ></canvas>
+                <div id="viewer-status" class="viewer-status" role="status">
+                  Initializing 3D viewer...
+                </div>
+              </div>
+              <p class="viewer-hint">
+                Drag to orbit. Scroll to zoom. Right-drag to pan.
+              </p>
+            </div>
+
+            <aside class="controls-dock" aria-label="3D viewer controls">
+              <fieldset class="control-group">
+                <legend>Dataset source</legend>
+                <div class="segmented-options">
+                  <label class="segmented-option">
+                    <input type="radio" name="dataset-source" value="composite" checked />
+                    <span>Multi-date composite</span>
+                  </label>
+                  <label class="segmented-option">
+                    <input type="radio" name="dataset-source" value="single" />
+                    <span>Single date</span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <fieldset class="control-group">
+                <legend>Surface colour mode</legend>
+                <div class="segmented-options">
+                  <label class="segmented-option">
+                    <input type="radio" name="surface-mode" value="depth-ramp" checked />
+                    <span>Relative depth ramp</span>
+                  </label>
+                  <label class="segmented-option">
+                    <input type="radio" name="surface-mode" value="true-color" />
+                    <span>True-colour</span>
+                  </label>
+                  <label class="segmented-option">
+                    <input type="radio" name="surface-mode" value="blended" />
+                    <span>Blended view</span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="control-group">
+                <div class="slider-header">
+                  <label for="exaggeration-slider" class="control-label">Vertical exaggeration</label>
+                  <output id="exaggeration-value" for="exaggeration-slider" class="slider-output">2.5x</output>
+                </div>
+                <input
+                  type="range"
+                  id="exaggeration-slider"
+                  min="0.5"
+                  max="8.0"
+                  step="0.1"
+                  value="2.5"
+                  aria-valuetext="2.5 times"
+                />
+              </div>
+
+              <button type="button" id="reset-camera-btn" class="action-btn">
+                Reset camera
+              </button>
+
+              <div class="depth-legend">
+                <h3>Relative depth colour ramp</h3>
+                <div class="depth-ramp-bar" aria-hidden="true"></div>
+                <div class="depth-ramp-labels">
+                  <span>Deep (low pSDB)</span>
+                  <span>Shallow (high pSDB)</span>
+                </div>
+                <div class="legend-swatches">
+                  <span class="swatch-item">
+                    <span class="swatch-box swatch-land" aria-hidden="true"></span>
+                    <span>Land</span>
+                  </span>
+                  <span class="swatch-item">
+                    <span class="swatch-box swatch-masked" aria-hidden="true"></span>
+                    <span>Masked water</span>
+                  </span>
+                </div>
+                <p class="legend-disclaimer">Scale shows relative depth, not metres.</p>
+              </div>
+
+              <div class="noise-readout">
+                <h3>Single-date vs multi-date noise</h3>
+                <p id="viewer-active-stats">Active surface metrics load from metadata.</p>
+                <p id="noise-comparison-summary">Composite noise comparison loads from metadata.</p>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section id="method-section" class="page-section" aria-labelledby="heading-method">
+          <h2 id="heading-method">2. The Method</h2>
+          <p class="section-prose">
+            This pipeline uses deterministic equations only. It never uses generative AI or synthetic terrain.
+          </p>
+          <p class="section-prose">
+            The Stumpf log-ratio computes relative depth as <code>pSDB = ln(1000 * B2) / ln(1000 * B3)</code> at 10 m pixel spacing.
+          </p>
+          <p class="section-prose">
+            A 16-bit grayscale PNG stores 65,535 relative depth steps without 8-bit loss.
+          </p>
+
+          <div class="method-diagram-wrap">
+            <svg
+              class="method-svg"
+              viewBox="0 0 980 220"
+              role="img"
+              aria-labelledby="svg-method-title svg-method-desc"
+            >
+              <title id="svg-method-title">Deterministic Sentinel-2 to 3D Seabed Pipeline</title>
+              <desc id="svg-method-desc">
+                Eight sequential boxes show Winter filter, SCL cloud and shadow mask, Hedley B8 sun-glint correction, Median composite, NDWI land mask, Stumpf pSDB calculation, 16-bit heightmap PNG export, and Three.js displaced mesh rendering.
+              </desc>
+              <defs>
+                <marker id="arrow-head" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                  <path d="M 0 1 L 7 4 L 0 7 z" fill="#0b6e84" />
+                </marker>
+              </defs>
+
+              <!-- Row 1: Steps 1 to 4 -->
+              <rect x="12" y="20" width="212" height="72" rx="6" fill="#ffffff" stroke="#0b6e84" stroke-width="1.5" />
+              <text x="24" y="45" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#0f2230">1. Winter filter</text>
+              <text x="24" y="67" font-family="Segoe UI, sans-serif" font-size="12" fill="#425868">Nov-Mar, 3 winters, &lt;20% cloud</text>
+
+              <line x1="224" y1="56" x2="254" y2="56" stroke="#0b6e84" stroke-width="2" marker-end="url(#arrow-head)" />
+
+              <rect x="256" y="20" width="212" height="72" rx="6" fill="#ffffff" stroke="#0b6e84" stroke-width="1.5" />
+              <text x="268" y="45" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#0f2230">2. SCL cloud/shadow mask</text>
+              <text x="268" y="67" font-family="Segoe UI, sans-serif" font-size="12" fill="#425868">Exclude clouds, shadow, cirrus</text>
+
+              <line x1="468" y1="56" x2="498" y2="56" stroke="#0b6e84" stroke-width="2" marker-end="url(#arrow-head)" />
+
+              <rect x="500" y="20" width="212" height="72" rx="6" fill="#ffffff" stroke="#0b6e84" stroke-width="1.5" />
+              <text x="512" y="45" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#0f2230">3. Hedley B8 deglint</text>
+              <text x="512" y="67" font-family="Segoe UI, sans-serif" font-size="12" fill="#425868">Correct surface glint using NIR B8</text>
+
+              <line x1="712" y1="56" x2="742" y2="56" stroke="#0b6e84" stroke-width="2" marker-end="url(#arrow-head)" />
+
+              <rect x="744" y="20" width="222" height="72" rx="6" fill="#ffffff" stroke="#0b6e84" stroke-width="1.5" />
+              <text x="756" y="45" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#0f2230">4. Median composite</text>
+              <text x="756" y="67" font-family="Segoe UI, sans-serif" font-size="12" fill="#425868">Compute per-pixel winter median</text>
+
+              <!-- Connector from Row 1 to Row 2 -->
+              <path d="M 855 92 L 855 112 L 118 112 L 118 128" fill="none" stroke="#0b6e84" stroke-width="2" marker-end="url(#arrow-head)" />
+
+              <!-- Row 2: Steps 5 to 8 -->
+              <rect x="12" y="130" width="212" height="72" rx="6" fill="#ffffff" stroke="#0b6e84" stroke-width="1.5" />
+              <text x="24" y="155" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#0f2230">5. NDWI land mask</text>
+              <text x="24" y="177" font-family="Segoe UI, sans-serif" font-size="12" fill="#425868">Keep water: (B3 - B8)/(B3 + B8) &gt; 0</text>
+
+              <line x1="224" y1="166" x2="254" y2="166" stroke="#0b6e84" stroke-width="2" marker-end="url(#arrow-head)" />
+
+              <rect x="256" y="130" width="212" height="72" rx="6" fill="#ffffff" stroke="#0b6e84" stroke-width="1.5" />
+              <text x="268" y="155" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#0f2230">6. Stumpf pSDB</text>
+              <text x="268" y="177" font-family="Segoe UI, sans-serif" font-size="12" fill="#425868">ln(1000*B2) / ln(1000*B3)</text>
+
+              <line x1="468" y1="166" x2="498" y2="166" stroke="#0b6e84" stroke-width="2" marker-end="url(#arrow-head)" />
+
+              <rect x="500" y="130" width="212" height="72" rx="6" fill="#ffffff" stroke="#0b6e84" stroke-width="1.5" />
+              <text x="512" y="155" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#0f2230">7. 16-bit heightmap PNG</text>
+              <text x="512" y="177" font-family="Segoe UI, sans-serif" font-size="12" fill="#425868">Encode 1..65,535 Uint16 relief</text>
+
+              <line x1="712" y1="166" x2="742" y2="166" stroke="#0b6e84" stroke-width="2" marker-end="url(#arrow-head)" />
+
+              <rect x="744" y="130" width="222" height="72" rx="6" fill="#e6f3f6" stroke="#085162" stroke-width="1.8" />
+              <text x="756" y="155" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#0f2230">8. Three.js displaced mesh</text>
+              <text x="756" y="177" font-family="Segoe UI, sans-serif" font-size="12" fill="#085162">Decode via DecompressionStream</text>
+            </svg>
+          </div>
+        </section>
+
+        <section id="data-section" class="page-section" aria-labelledby="heading-data">
+          <h2 id="heading-data">3. The Data</h2>
+          <p class="section-prose" id="scenes-count-summary">
+            Scene counts load dynamically from <code>data/sdb_metadata.json</code>.
+          </p>
+          <p class="section-prose">
+            Script <code>01_gee_sdb_export.py</code> awaits local Google Earth Engine authentication.
+          </p>
+          <p class="section-prose">
+            Script <code>01b_stac_sdb_export.py</code> runs the identical formula on official ESA Copernicus Sentinel-2 L2A COGs via Microsoft Planetary Computer STAC.
+          </p>
+          <p class="muted-note" id="provenance-dynamic-note"></p>
+
+          <div tabindex="0" role="region" aria-labelledby="scenes-table-caption" class="table-wrapper">
+            <table class="scenes-table">
+              <caption id="scenes-table-caption">Sentinel-2 L2A winter scenes for Al Qalqali</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Scene ID</th>
+                  <th scope="col">Platform</th>
+                  <th scope="col">Cloud cover</th>
+                  <th scope="col">Valid water pixels</th>
+                  <th scope="col">Role</th>
+                </tr>
+              </thead>
+              <tbody id="scenes-table-body">
+                <tr>
+                  <th scope="row">Loading</th>
+                  <td colspan="5">Start an HTTP server to load scene rows from data/sdb_metadata.json.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="limits-section" class="page-section" aria-labelledby="heading-limits">
+          <h2 id="heading-limits">4. The Limits</h2>
+          <p class="section-prose">
+            Read these four technical limits before using this model for survey planning.
+          </p>
+
+          <div class="two-col-grid">
+            <article class="fact-block fact-block-limit">
+              <h3>10 m pixel size</h3>
+              <p>Each pixel covers 10 m by 10 m on the seabed. This pixel size does not show coral heads.</p>
+            </article>
+
+            <article class="fact-block fact-block-limit">
+              <h3>10 m optical depth ceiling</h3>
+              <p>This optical method works to approximately 10 m depth. Deeper pixels do not give valid results.</p>
+            </article>
+
+            <article class="fact-block fact-block-limit">
+              <h3>Relative depth only</h3>
+              <p>The model shows relative depth, not calibrated depth in metres. Water clarity and bottom colour shift pSDB values.</p>
+            </article>
+
+            <article class="fact-block fact-block-limit">
+              <h3>No coral health status</h3>
+              <p>The model does not show live coral, dead coral, or coral bleaching.</p>
+            </article>
+          </div>
+        </section>
+
+        <section id="field-data-section" class="page-section" aria-labelledby="heading-field">
+          <h2 id="heading-field">5. What In-Field Data Adds</h2>
+          <p class="section-prose">
+            In-field survey tools validate and correct satellite estimates across four key gaps.
+          </p>
+
+          <div class="two-col-grid">
+            <article class="fact-block">
+              <h3>Deep Trekker Revolution ROV footage</h3>
+              <p>ROV video reveals actual substrate type, live coral cover, and bleaching status. Operators verify whether dark pixels represent deep water or dark rock.</p>
+            </article>
+
+            <article class="fact-block">
+              <h3>Laser scaling</h3>
+              <p>Parallel ROV lasers project a known spacing onto the seabed. Analysts measure true coral colony width below the 10 m satellite grid.</p>
+            </article>
+
+            <article class="fact-block">
+              <h3>USBL positioning</h3>
+              <p>Ultra-short baseline acoustic tracking records the true underwater coordinate of the ROV. Teams match every video observation to an exact satellite pixel.</p>
+            </article>
+
+            <article class="fact-block">
+              <h3>Diver transects with scale bars and GPS</h3>
+              <p>Divers lay meter-marked scale bars and capture GPS fixes along shallow reef crests. These transects validate shallow satellite depths and bottom albedo.</p>
+            </article>
+          </div>
+        </section>
+
+        <section id="next-steps-section" class="page-section" aria-labelledby="heading-next-steps">
+          <h2 id="heading-next-steps">6. Next Steps: Calibration with ICESat-2</h2>
+          <p class="status-callout">
+            We did not run ICESat-2 calibration in this project. Every elevation in this viewer stays in uncalibrated relative pSDB units.
+          </p>
+          <p class="section-prose">
+            Follow these numbered steps to calibrate pSDB values to metres with ICESat-2 lidar tracks.
+          </p>
+
+          <ol class="steps-list">
+            <li>Download ICESat-2 ATL24 coastal depth tracks or ATL03 photon tracks inside the Al Qalqali bounding box.</li>
+            <li>Filter photon returns for high-confidence seabed points and remove tide offset at the satellite pass time.</li>
+            <li>Sample the composite pSDB GeoTIFF at each valid ICESat-2 seabed coordinate.</li>
+            <li>Fit a linear regression between composite pSDB values and tide-corrected ICESat-2 depths.</li>
+            <li>Apply the fitted slope and intercept to convert relative pSDB rasters into metres.</li>
+          </ol>
+        </section>
+
+        <section id="repro-section" class="page-section" aria-labelledby="heading-repro">
+          <h2 id="heading-repro">7. Reproducibility</h2>
+          <p class="section-prose">
+            Inspect the deterministic pipeline scripts and boundary file below.
+          </p>
+
+          <ul class="repro-links">
+            <li><a href="repro/01_gee_sdb_export.py">repro/01_gee_sdb_export.py</a></li>
+            <li><a href="repro/01b_stac_sdb_export.py">repro/01b_stac_sdb_export.py</a></li>
+            <li><a href="repro/02_geotiff_to_web_assets.py">repro/02_geotiff_to_web_assets.py</a></li>
+            <li><a href="repro/aoi_al_qalqali.geojson">repro/aoi_al_qalqali.geojson</a></li>
+          </ul>
+
+          <p class="section-prose">
+            Run these PowerShell 5.1 commands from the repository root folder:
+          </p>
+          <pre class="command-block"><code>python verify_env.py
+python scripts\01b_stac_sdb_export.py; python scripts\02_geotiff_to_web_assets.py
+Set-Location site; python -m http.server 8000</code></pre>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p>
+          Al Qalqali Marine Area 3D Seabed Viewer. Deterministic Sentinel-2 L2A Stumpf pSDB visualization.
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="js/page.js"></script>
+  </body>
+</html>
