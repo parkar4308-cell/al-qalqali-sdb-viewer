@@ -1,0 +1,297 @@
+{
+  "aoi": {
+    "label": "approximate area, not the official boundary",
+    "bbox_wgs84": [
+      56.34,
+      25.2805,
+      56.395,
+      25.365
+    ],
+    "crs_epsg": 32640,
+    "pixel_size_m": 10.0,
+    "width_px": 559,
+    "height_px": 939,
+    "width_m": 5590.0,
+    "height_m": 9390.0,
+    "sources": [
+      "OpenStreetMap Relation 12497695 (Khorfakkan: 25.2605724..25.4201951 N, 56.2095438..56.3812886 E)",
+      "OpenStreetMap 872858693 (Qidfa: 25.2804622..25.3262107 N, 56.3462507..56.3810187 E)",
+      "Sharjah Emiri Decree No. 68 of 2025 (EPAA Sharjah; no public polygon in WDPA or OSM)"
+    ]
+  },
+  "provenance": {
+    "executed_source": "Official ESA Copernicus Sentinel-2 L2A COGs via Microsoft Planetary Computer public STAC and SAS token endpoints (scripts/01b_stac_sdb_export.py)",
+    "gee_script_status": "scripts/01_gee_sdb_export.py passed python -m py_compile syntax check; Earth Engine export did not run because local GEE credentials do not exist.",
+    "harmonization_note": "ESA PB 04.00+ radiometric offset harmonization applied: reflectance = (DN - 1000) / 10000 for post-2022-01-25 scenes, clamped >= 0.0001.",
+    "deterministic_only": true
+  },
+  "stumpf": {
+    "formula": "pSDB = ln(n * B02) / ln(n * B03)",
+    "n": 1000,
+    "units": "relative depth, not metres",
+    "composite_min": 0.805169,
+    "composite_max": 1.192628,
+    "composite_p02": 0.940887,
+    "composite_p98": 1.146252,
+    "single_min": -0.779267,
+    "single_max": 1.418041,
+    "shared_psdb_min": 0.874604,
+    "shared_psdb_max": 1.155673,
+    "uint16_range": [
+      1,
+      65535
+    ],
+    "uint16_nodata": 0,
+    "uint16_shallow_is_high": true,
+    "depth_direction": "Smaller pSDB indicates shallower seabed and larger pSDB indicates deeper seabed. Both 16-bit PNGs map [shared_psdb_min, shared_psdb_max] linearly to 1..65535 so shallow seabed is near 65535, deeper seabed is near 1, and 0 is land/nodata.",
+    "coastal_sanity_check": {
+      "coastal_10_120m_median_psdb": 0.982522,
+      "coastal_10_120m_pixels": 21994,
+      "mid_120_400m_median_psdb": 1.054169,
+      "mid_120_400m_pixels": 42623,
+      "offshore_gt600m_median_psdb": 1.112454,
+      "offshore_gt600m_pixels": 128738,
+      "shallow_has_lower_psdb_than_offshore": true
+    }
+  },
+  "noise_comparison": {
+    "single_date_id": "S2C_MSIL2A_20260117T065221_R020_T40RDP_20260117T100610",
+    "single_date_iso": "2026-01-17",
+    "single_date_cloud_pct": 10.0709,
+    "single_date_valid_pixels": 223426,
+    "single_date_local_std": 0.023392,
+    "composite_valid_pixels": 218913,
+    "composite_local_std": 0.010176,
+    "noise_reduction_pct": 56.5
+  },
+  "scenes": [
+    {
+      "date": "2023-11-09",
+      "scene_id": "S2A_MSIL2A_20231109T065111_R020_T40RDP_20241101T131538",
+      "platform": "Sentinel-2A",
+      "cloud_cover_pct": 0.4818,
+      "valid_water_pixels": 232728,
+      "total_water_pixels": 218913,
+      "hedley_b2_slope": 0.70161,
+      "hedley_b3_slope": 0.61086,
+      "hedley_b4_slope": 0.97903,
+      "used_in_composite": true
+    },
+    {
+      "date": "2023-11-14",
+      "scene_id": "S2B_MSIL2A_20231114T065129_R020_T40RDP_20241103T174943",
+      "platform": "Sentinel-2B",
+      "cloud_cover_pct": 1.015,
+      "valid_water_pixels": 221345,
+      "total_water_pixels": 218913,
+      "hedley_b2_slope": 1.86259,
+      "hedley_b3_slope": 2.0,
+      "hedley_b4_slope": 0.97291,
+      "used_in_composite": true
+    },
+    {
+      "date": "2024-01-18",
+      "scene_id": "S2A_MSIL2A_20240118T065211_R020_T40RDP_20240118T111333",
+      "platform": "Sentinel-2A",
+      "cloud_cover_pct": 1.5261,
+      "valid_water_pixels": 220775,
+      "total_water_pixels": 218913,
+      "hedley_b2_slope": 0.35896,
+      "hedley_b3_slope": 0.01438,
+      "hedley_b4_slope": 0.87315,
+      "used_in_composite": true
+    },
+    {
+      "date": "2024-01-23",
+      "scene_id": "S2B_MSIL2A_20240123T065159_R020_T40RDP_20240123T100825",
+      "platform": "Sentinel-2B",
+      "cloud_cover_pct": 0.6489,
+      "valid_water_pixels": 222161,
+      "total_water_pixels": 218913,
+      "hedley_b2_slope": 0.0,
+      "hedley_b3_slope": 0.0,
+      "hedley_b4_slope": 0.82677,
+      "used_in_composite": true
+    },
+    {
+      "date": "2024-02-22",
+      "scene_id": "S2B_MSIL2A_20240222T064909_R020_T40RDP_20240222T114827",
+      "platform": "Sentinel-2B",
+      "cloud_cover_pct": 0.0114,
+      "valid_water_pixels": 223613,
+      "total_water_pixels": 218913,
+      "hedley_b2_slope": 1.00895,
+      "hedley_b3_slope": 0.57827,
+      "hedley_b4_slope": 0.70704,
+      "used_in_composite": true
+    },
+    {
+      "date": "2024-03-13",
+      "scene_id": "S2B_MSIL2A_20240313T064639_R020_T40RDP_20240313T121009",
+      "platform": "Sentinel-2B",
+      "cloud_cover_pct": 0.0231,
+      "valid_water_pixels": 224956,
+      "total_water_pixels": 218913,
+      "hedley_b2_slope": 0.71668,
+      "hedley_b3_slope": 0.98092,
+      "hedley_b4_slope": 0.78448,
+      "used_in_composite": true
+    },
+    {
+      "date": "2024-11-03",
+      "scene_id": "S2A_MSIL2A_20241103T065031_R020_T40RDP_20241103T100958",
+      "platform": "Sentinel-2A",
+      "cloud_cover_pct": 0.0102,
+      "valid_water_pixels": 223064,
+      "total_water_pixels": 218913,
+      "hedley_b2_slope": 0.66389,
+      "hedley_b3_slope": 0.07108,
+      "hedley_b4_slope": 0.76099,
+      "used_in_composite": true
+    },
+    {
+      "date": "2024-11-08",
+      "scene_id": "S2B_MSIL2A_20241108T065009_R020_T40RDP_20241108T091437",
+      "platform": "Sentinel-2B",
+      "cloud_cover_pct": 0.02,
+      "valid_water_pixels": 223307,
+      "total_water_pixels": 218913,
+      "hedley_b2_slope": 0.41907,
+      "hedley_b3_slope": 0.0,
+      "hedley_b4_slope": 0.89009,
+      "used_in_composite": true
+    },
+    {
+      "date": "2024-11-28",
+      "scene_id": "S2B_MSIL2A_20241128T065139_R020_T40RDP_20241128T081447",
+      "platform": "Sentinel-2B",
+      "cloud_cover_pct": 0.0276,
+      "valid_water_pixels": 221295,
+      "total_water_pixels": 218913,
+      "hedley_b2_slope": 0.75906,
+      "hedley_b3_slope": 0.38954,
+      "hedley_b4_slope": 1.19742,
+      "used_in_composite": true
+    },
+    {
+      "date": "2024-12-08",
+      "scene_id": "S2B_MSIL2A_20241208T065159_R020_T40RDP_20241208T090838",
+      "platform": "Sentinel-2B",
+      "cloud_cover_pct": 0.0419,
+      "valid_water_pixels": 221495,
+      "total_water_pixels": 218913,
+      "hedley_b2_slope": 0.16382,
+      "hedley_b3_slope": 0.0,
+      "hedley_b4_slope": 0.78303,
+      "used_in_composite": true
+    },
+    {
+      "date": "2025-01-27",
+      "scene_id": "S2B_MSIL2A_20250127T065039_R020_T40RDP_20250127T090420",
+      "platform": "Sentinel-2B",
+      "cloud_cover_pct": 0.0414,
+      "valid_water_pixels": 220130,
+      "total_water_pixels": 218913,
+      "hedley_b2_slope": 0.00875,
+      "hedley_b3_slope": 0.0,
+      "hedley_b4_slope": 0.91043,
+      "used_in_composite": true
+    },
+    {
+      "date": "2025-03-18",
+      "scene_id": "S2B_MSIL2A_20250318T064629_R020_T40RDP_20250318T092100",
+      "platform": "Sentinel-2B",
+      "cloud_cover_pct": 0.0061,
+      "valid_water_pixels": 222509,
+      "total_water_pixels": 218913,
+      "hedley_b2_slope": 0.86247,
+      "hedley_b3_slope": 0.90572,
+      "hedley_b4_slope": 1.04049,
+      "used_in_composite": true
+    },
+    {
+      "date": "2025-11-08",
+      "scene_id": "S2C_MSIL2A_20251108T065121_R020_T40RDP_20251108T102412",
+      "platform": "Sentinel-2C",
+      "cloud_cover_pct": 0.2963,
+      "valid_water_pixels": 219646,
+      "total_water_pixels": 218913,
+      "hedley_b2_slope": 0.46537,
+      "hedley_b3_slope": 0.18955,
+      "hedley_b4_slope": 0.63321,
+      "used_in_composite": true
+    },
+    {
+      "date": "2025-11-13",
+      "scene_id": "S2B_MSIL2A_20251113T065029_R020_T40RDP_20251113T085315",
+      "platform": "Sentinel-2B",
+      "cloud_cover_pct": 0.0196,
+      "valid_water_pixels": 218228,
+      "total_water_pixels": 218913,
+      "hedley_b2_slope": 0.19355,
+      "hedley_b3_slope": 0.0,
+      "hedley_b4_slope": 0.96639,
+      "used_in_composite": true
+    },
+    {
+      "date": "2025-11-20",
+      "scene_id": "S2A_MSIL2A_20251120T065321_R020_T40RDP_20251120T091111",
+      "platform": "Sentinel-2A",
+      "cloud_cover_pct": 0.0254,
+      "valid_water_pixels": 219479,
+      "total_water_pixels": 218913,
+      "hedley_b2_slope": 0.00454,
+      "hedley_b3_slope": 0.0,
+      "hedley_b4_slope": 0.70318,
+      "used_in_composite": true
+    },
+    {
+      "date": "2025-11-23",
+      "scene_id": "S2B_MSIL2A_20251123T065109_R020_T40RDP_20251123T084351",
+      "platform": "Sentinel-2B",
+      "cloud_cover_pct": 0.009,
+      "valid_water_pixels": 220052,
+      "total_water_pixels": 218913,
+      "hedley_b2_slope": 0.83875,
+      "hedley_b3_slope": 0.1598,
+      "hedley_b4_slope": 0.94795,
+      "used_in_composite": true
+    },
+    {
+      "date": "2026-02-16",
+      "scene_id": "S2C_MSIL2A_20260216T064951_R020_T40RDP_20260216T111612",
+      "platform": "Sentinel-2C",
+      "cloud_cover_pct": 0.4739,
+      "valid_water_pixels": 221035,
+      "total_water_pixels": 218913,
+      "hedley_b2_slope": 0.96746,
+      "hedley_b3_slope": 1.08985,
+      "hedley_b4_slope": 0.99008,
+      "used_in_composite": true
+    },
+    {
+      "date": "2026-02-21",
+      "scene_id": "S2B_MSIL2A_20260221T064809_R020_T40RDP_20260221T122403",
+      "platform": "Sentinel-2B",
+      "cloud_cover_pct": 0.0406,
+      "valid_water_pixels": 221671,
+      "total_water_pixels": 218913,
+      "hedley_b2_slope": 0.52603,
+      "hedley_b3_slope": 0.5087,
+      "hedley_b4_slope": 0.58884,
+      "used_in_composite": true
+    },
+    {
+      "date": "2026-01-17",
+      "scene_id": "S2C_MSIL2A_20260117T065221_R020_T40RDP_20260117T100610",
+      "platform": "Sentinel-2C",
+      "cloud_cover_pct": 10.0709,
+      "valid_water_pixels": 225665,
+      "total_water_pixels": 218913,
+      "hedley_b2_slope": 0.80559,
+      "hedley_b3_slope": 0.68061,
+      "hedley_b4_slope": 1.08407,
+      "used_in_composite": false
+    }
+  ]
+}
