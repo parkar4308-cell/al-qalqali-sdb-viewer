@@ -223,6 +223,8 @@ export async function initViewer(providedMetadata = null) {
   const resetBtn = document.getElementById('reset-camera-btn');
   const diveBtn = document.getElementById('preset-dive-btn');
   const headlandBtn = document.getElementById('preset-headland-btn');
+  const togglePinsEl = document.getElementById('toggle-icesat2-pins');
+  const calibReadoutEl = document.getElementById('calibrated-range-readout');
   const datasetInputs = document.querySelectorAll('input[name="dataset-source"]');
   const surfaceInputs = document.querySelectorAll('input[name="surface-mode"]');
   const activeStatsEl = document.getElementById('viewer-active-stats');
@@ -262,6 +264,7 @@ export async function initViewer(providedMetadata = null) {
     genaiTexImg,
     zoneMaskImg,
     synthMeta,
+    icesatCalib,
   ] = await Promise.all([
     fetchPng16('assets/psdb_composite_16bit.png'),
     fetchPng16('assets/psdb_single_16bit.png'),
@@ -278,6 +281,9 @@ export async function initViewer(providedMetadata = null) {
       }
       return r.json();
     }),
+    fetch('data/icesat2_calibration.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null),
   ]);
 
   const width = compHeight.width;
@@ -457,6 +463,29 @@ export async function initViewer(providedMetadata = null) {
   coralInst.visible = false;
   scene.add(coralInst);
 
+  // Real NASA ICESat-2 ATL03 seabed control points pinned onto the 3D surface
+  const icesatPoints = Array.isArray(icesatCalib?.points)
+    ? icesatCalib.points.filter((p) => p.inlier)
+    : [];
+  const pinGeo = new THREE.SphereGeometry(0.42, 10, 8);
+  const pinMat = new THREE.MeshStandardMaterial({
+    color: 0xff6b35,
+    emissive: 0x7c2208,
+    emissiveIntensity: 0.55,
+    roughness: 0.35,
+  });
+  const icesatPinsInst = new THREE.InstancedMesh(pinGeo, pinMat, Math.max(1, icesatPoints.length));
+  icesatPinsInst.count = icesatPoints.length;
+  icesatPinsInst.visible = Boolean(icesatPoints.length > 0 && (togglePinsEl ? togglePinsEl.checked : true));
+  scene.add(icesatPinsInst);
+
+  if (calibReadoutEl && icesatCalib?.regression) {
+    const reg = icesatCalib.regression;
+    calibReadoutEl.textContent =
+      `ATL03 fit: depth = ${Number(reg.m1).toFixed(2)} * pSDB + (${Number(reg.m0).toFixed(2)}) m | ` +
+      `R^2 = ${Number(reg.r2).toFixed(3)} | RMSE = ${Number(reg.rmse_m).toFixed(2)} m (n=${reg.n_inliers}; valid 0 to 10 m).`;
+  }
+
   // Subtle drifting marine-snow particles in the underwater volume
   const particleCount = 360;
   const particlePos = new Float32Array(particleCount * 3);
@@ -490,6 +519,32 @@ export async function initViewer(providedMetadata = null) {
 
   const dummyObj = new THREE.Object3D();
   const metersToWorld = 100 / maxDimM;
+  const sharedMinPsdb = Number(metadata?.stumpf?.shared_psdb_min || 0.8);
+  const sharedMaxPsdb = Number(metadata?.stumpf?.shared_psdb_max || 1.2);
+
+  function updateIcesatPinMatrices(scale, ds, normArr) {
+    if (icesatPoints.length === 0) {
+      return;
+    }
+    for (let i = 0; i < icesatPoints.length; i += 1) {
+      const pt = icesatPoints[i];
+      const col = Math.max(0, Math.min(ds.width - 1, Math.round(pt.x_norm * (ds.width - 1))));
+      const row = Math.max(0, Math.min(ds.height - 1, Math.round(pt.y_norm * (ds.height - 1))));
+      let t = normArr[row * ds.width + col];
+      if (!Number.isFinite(t) || ds.maskData[row * ds.width + col] < 128) {
+        t = Math.max(0, Math.min(1, (sharedMaxPsdb - Number(pt.psdb)) / Math.max(sharedMaxPsdb - sharedMinPsdb, 1e-9)));
+      }
+      const wx = (pt.x_norm - 0.5) * worldW;
+      const wz = (pt.y_norm - 0.5) * worldH;
+      const wy = t * scale + 0.35;
+      dummyObj.position.set(wx, wy, wz);
+      dummyObj.rotation.set(0, 0, 0);
+      dummyObj.scale.set(1, 1, 1);
+      dummyObj.updateMatrix();
+      icesatPinsInst.setMatrixAt(i, dummyObj.matrix);
+    }
+    icesatPinsInst.instanceMatrix.needsUpdate = true;
+  }
 
   function updateOutcropMatrices(scale) {
     if (!datasets.underwater.isUnderwater) {
@@ -569,6 +624,7 @@ export async function initViewer(providedMetadata = null) {
     if (ds.isUnderwater) {
       updateOutcropMatrices(scale);
     }
+    updateIcesatPinMatrices(scale, ds, normArr);
   }
 
   function applySurfaceTexture() {
@@ -774,6 +830,9 @@ export async function initViewer(providedMetadata = null) {
 
   diveBtn?.addEventListener('click', focusUnderwaterDive);
   headlandBtn?.addEventListener('click', focusHeadlandWall);
+  togglePinsEl?.addEventListener('change', () => {
+    icesatPinsInst.visible = Boolean(icesatPoints.length > 0 && togglePinsEl.checked);
+  });
 
   function updateRendererSize() {
     const rect = viewportEl.getBoundingClientRect();
@@ -816,6 +875,8 @@ export async function initViewer(providedMetadata = null) {
       boulderMat.dispose();
       coralGeo.dispose();
       coralMat.dispose();
+      pinGeo.dispose();
+      pinMat.dispose();
       particleGeo.dispose();
       particleMat.dispose();
       material.dispose();

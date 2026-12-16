@@ -876,3 +876,51 @@ input[type="range"]:focus-visible {
   font-size: 0.9rem;
   color: var(--ink-muted);
 }
+
+/* ICESat-2 ATL03 Calibration overlay & scatter plot */
+.checkbox-option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.65rem;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.checkbox-option input {
+  accent-color: #d9532b;
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+  margin: 0;
+}
+
+.swatch-icesat {
+  background: #ff6b35;
+  border-radius: 50%;
+}
+
+.calibrated-readout {
+  margin: 0.55rem 0 0;
+  font-size: 0.84rem;
+  color: var(--accent-depth-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.scatter-wrap {
+  margin-block: 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+}
+
+.scatter-svg {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+}

@@ -166,6 +166,13 @@
                 </button>
               </div>
 
+              <div class="control-group">
+                <label class="checkbox-option">
+                  <input type="checkbox" id="toggle-icesat2-pins" checked />
+                  <span>Show ICESat-2 ATL03 lidar points</span>
+                </label>
+              </div>
+
               <div class="depth-legend">
                 <h3>Relative depth colour ramp</h3>
                 <div class="depth-ramp-bar" aria-hidden="true"></div>
@@ -182,8 +189,15 @@
                     <span class="swatch-box swatch-masked" aria-hidden="true"></span>
                     <span>Masked water</span>
                   </span>
+                  <span class="swatch-item">
+                    <span class="swatch-box swatch-icesat" aria-hidden="true"></span>
+                    <span>ICESat-2 ATL03</span>
+                  </span>
                 </div>
                 <p class="legend-disclaimer">Scale shows relative depth, not metres.</p>
+                <p class="calibrated-readout" id="calibrated-range-readout">
+                  ATL03 calibration summary loads from metadata.
+                </p>
               </div>
 
               <div class="noise-readout">
@@ -405,20 +419,49 @@
         </section>
 
         <section id="next-steps-section" class="page-section" aria-labelledby="heading-next-steps">
-          <h2 id="heading-next-steps">7. Next Steps: Calibration with ICESat-2</h2>
+          <h2 id="heading-next-steps">7. ICESat-2 ATL03 Depth Calibration</h2>
           <p class="status-callout">
-            We did not run ICESat-2 calibration in this project. Every elevation in this viewer stays in uncalibrated relative pSDB units.
+            Script 04_icesat2_calibration.py calibrated composite pSDB against real NASA ICESat-2 ATL03 photon returns. We did not run ATL24 downloads (Earthdata login required) or external tide-gauge datum reduction.
+          </p>
+          <p class="section-prose" id="icesat2-metrics-summary">
+            Calibration metrics load dynamically from <code>data/icesat2_calibration.json</code>.
           </p>
           <p class="section-prose">
-            Follow these numbered steps to calibrate pSDB values to metres with ICESat-2 lidar tracks.
+            Snell water refraction correction multiplies apparent photon depth by 0.74593 (1.00029 / 1.341).
           </p>
 
+          <div id="icesat2-scatter-wrap" class="scatter-wrap"></div>
+
+          <div tabindex="0" role="region" aria-labelledby="icesat2-table-caption" class="table-wrapper">
+            <table class="scenes-table">
+              <caption id="icesat2-table-caption">NASA ICESat-2 ATL03 beams contributing seabed points</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Pass date</th>
+                  <th scope="col">Track ID</th>
+                  <th scope="col">Beam</th>
+                  <th scope="col">Sea surface height</th>
+                  <th scope="col">Seabed points</th>
+                </tr>
+              </thead>
+              <tbody id="icesat2-tracks-body">
+                <tr>
+                  <th scope="row">Loading</th>
+                  <td colspan="4">Start an HTTP server to load ICESat-2 track rows.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="section-prose">
+            Follow these numbered steps to reproduce or refine calibration with ICESat-2 ATL24 or ATL03 tracks.
+          </p>
           <ol class="steps-list">
-            <li>Download ICESat-2 ATL24 coastal depth tracks or ATL03 photon tracks inside the Al Qalqali bounding box.</li>
-            <li>Filter photon returns for high-confidence seabed points and remove tide offset at the satellite pass time.</li>
+            <li>Query ICESat-2 ATL03 photon tracks via NASA OpenAltimetry or ATL24 coastal tracks inside the Al Qalqali bounding box.</li>
+            <li>Filter subsurface photon clusters against deep-water solar background noise and apply water refraction factor 0.74593.</li>
             <li>Sample the composite pSDB GeoTIFF at each valid ICESat-2 seabed coordinate.</li>
-            <li>Fit a linear regression between composite pSDB values and tide-corrected ICESat-2 depths.</li>
-            <li>Apply the fitted slope and intercept to convert relative pSDB rasters into metres.</li>
+            <li>Fit a robust linear regression between composite pSDB values and ICESat-2 seabed depths.</li>
+            <li>Apply the fitted slope and intercept to export the calibrated 10 m GeoTIFF.</li>
           </ol>
         </section>
 
@@ -433,6 +476,7 @@
             <li><a href="repro/01b_stac_sdb_export.py">repro/01b_stac_sdb_export.py</a></li>
             <li><a href="repro/02_geotiff_to_web_assets.py">repro/02_geotiff_to_web_assets.py</a></li>
             <li><a href="repro/03_generate_synthetic_seafloor.py">repro/03_generate_synthetic_seafloor.py</a></li>
+            <li><a href="repro/04_icesat2_calibration.py">repro/04_icesat2_calibration.py</a></li>
             <li><a href="repro/aoi_al_qalqali.geojson">repro/aoi_al_qalqali.geojson</a></li>
           </ul>
 
@@ -440,7 +484,7 @@
             Run these PowerShell 5.1 commands from the repository root folder:
           </p>
           <pre class="command-block"><code>python verify_env.py
-python scripts\01b_stac_sdb_export.py; python scripts\02_geotiff_to_web_assets.py; python scripts\03_generate_synthetic_seafloor.py
+python scripts\01b_stac_sdb_export.py; python scripts\02_geotiff_to_web_assets.py; python scripts\03_generate_synthetic_seafloor.py; python scripts\04_icesat2_calibration.py
 Set-Location site; python -m http.server 8000</code></pre>
         </section>
       </div>
