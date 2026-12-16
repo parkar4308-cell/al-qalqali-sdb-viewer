@@ -197,6 +197,7 @@ def test_geotiffs_exist_10m_epsg32640_finite() -> None:
         "psdb_single_10m.tif",
         "true_color_composite_10m.tif",
         "true_color_single_10m.tif",
+        "depth_calibrated_10m.tif",
     ]
     shapes: set[tuple[int, int]] = set()
     for name in expected:
@@ -332,6 +333,19 @@ def test_sdb_metadata_schema_and_winter_dates() -> None:
     assert "not measured field data" in str(synth_meta.get("disclaimer", "")).lower()
     assert int(synth_meta.get("outcrop_count", 0)) >= 100
 
+    calib_path = SITE_DIR / "data" / "icesat2_calibration.json"
+    assert calib_path.exists(), "site/data/icesat2_calibration.json missing"
+    calib = json.loads(calib_path.read_text(encoding="utf-8"))
+    assert calib.get("calibrated") is True
+    reg = calib["regression"]
+    assert float(reg["m1"]) > 0
+    assert float(reg["r2"]) >= 0.60
+    assert int(reg["n_inliers"]) >= 50
+    assert float(reg["rmse_m"]) > 0
+    for pt in calib["points"]:
+        assert 56.366 <= float(pt["lon"]) <= 56.391
+        assert 25.321 <= float(pt["lat"]) <= 25.344
+
     prov = meta["provenance"]
     for k in ("executed_source", "gee_script_status", "harmonization_note", "deterministic_only"):
         assert k in prov, f"Missing provenance.{k}"
@@ -444,6 +458,7 @@ def test_index_html_required_sections_and_content() -> None:
         "repro/01b_stac_sdb_export.py",
         "repro/02_geotiff_to_web_assets.py",
         "repro/03_generate_synthetic_seafloor.py",
+        "repro/04_icesat2_calibration.py",
         "repro/aoi_al_qalqali.geojson",
     ):
         assert rel in raw, f"Missing repro link '{rel}' in index.html"
@@ -540,6 +555,7 @@ def test_local_http_server_all_assets_200() -> None:
                 "js/page.js",
                 "data/sdb_metadata.json",
                 "data/synthetic_seafloor.json",
+                "data/icesat2_calibration.json",
                 "assets/psdb_composite_16bit.png",
                 "assets/psdb_single_16bit.png",
                 "assets/psdb_synthetic_16bit.png",
@@ -554,6 +570,7 @@ def test_local_http_server_all_assets_200() -> None:
                 "repro/01b_stac_sdb_export.py",
                 "repro/02_geotiff_to_web_assets.py",
                 "repro/03_generate_synthetic_seafloor.py",
+                "repro/04_icesat2_calibration.py",
                 "repro/aoi_al_qalqali.geojson",
             }
             for p in parser.hrefs + parser.srcs:
