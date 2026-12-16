@@ -45,6 +45,21 @@ function populateNoiseComparison(metadata) {
   }
 }
 
+function populateSyntheticStats(synthMeta) {
+  const el = document.getElementById('synthetic-zone-stats');
+  if (!el || !synthMeta) {
+    return;
+  }
+  const z = synthMeta.zone_shares_pct || {};
+  el.textContent =
+    `Synthetic 5 m grid (${synthMeta.width_px} x ${synthMeta.height_px} px, seed ${synthMeta.seed}) generates ` +
+    `${Number(z.rocky_headland_wall_pct || 0).toFixed(1)}% rocky headland wall, ` +
+    `${Number(z.shallow_coral_shelf_pct || 0).toFixed(1)}% shallow coral shelf, ` +
+    `${Number(z.cove_sand_channel_pct || 0).toFixed(1)}% cove sand channel, ` +
+    `${Number(z.offshore_drop_off_pct || 0).toFixed(1)}% offshore slope, and ` +
+    `${Number(synthMeta.outcrop_count || 0)} 3D reef outcrops.`;
+}
+
 function populateDataTable(metadata) {
   const tbody = document.getElementById('scenes-table-body');
   const countSummaryEl = document.getElementById('scenes-count-summary');
@@ -145,15 +160,20 @@ async function main() {
   }
 
   try {
-    const response = await fetch('data/sdb_metadata.json');
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status} while loading data/sdb_metadata.json`);
+    const [resp, synthResp] = await Promise.all([
+      fetch('data/sdb_metadata.json'),
+      fetch('data/synthetic_seafloor.json'),
+    ]);
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status} while loading data/sdb_metadata.json`);
     }
-    const metadata = await response.json();
+    const metadata = await resp.json();
+    const synthMeta = synthResp.ok ? await synthResp.json() : null;
 
     populateAoiSummary(metadata);
     populateNoiseComparison(metadata);
     populateDataTable(metadata);
+    populateSyntheticStats(synthMeta);
 
     await initViewer(metadata);
   } catch (err) {

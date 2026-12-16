@@ -1,14 +1,15 @@
 {
   "type": "FeatureCollection",
   "name": "aoi_al_qalqali",
-  "bbox": [56.34, 25.2805, 56.395, 25.365],
+  "bbox": [56.366, 25.321, 56.391, 25.344],
   "properties": {
-    "name": "Al Qalqali Reef Coastal Study Area",
+    "name": "Al Qalqali Marine Reserve Coastal Area",
     "label": "approximate area, not the official boundary",
     "crs": "EPSG:4326",
     "target_utm_epsg": 32640,
-    "bbox_wgs84": [56.34, 25.2805, 56.395, 25.365],
+    "bbox_wgs84": [56.366, 25.321, 56.391, 25.344],
     "sources": [
+      "Google Maps Plus Code 7HQR89PG+4X5 (Al Qalqali Beach: 25.335250 N, 56.377379 E)",
       "OpenStreetMap Relation 12497695 (Khorfakkan: 25.2605724..25.4201951 N, 56.2095438..56.3812886 E)",
       "OpenStreetMap 872858693 (Qidfa: 25.2804622..25.3262107 N, 56.3462507..56.3810187 E)",
       "Sharjah Emiri Decree No. 68 of 2025 (EPAA Sharjah; no public polygon in WDPA or OSM)"
@@ -19,10 +20,11 @@
       "type": "Feature",
       "id": "al_qalqali_approx_bbox",
       "properties": {
-        "name": "Al Qalqali Reef Coastal Study Area",
+        "name": "Al Qalqali Marine Reserve Coastal Area",
         "label": "approximate area, not the official boundary",
-        "bbox_wgs84": [56.34, 25.2805, 56.395, 25.365],
+        "bbox_wgs84": [56.366, 25.321, 56.391, 25.344],
         "sources": [
+          "Google Maps Plus Code 7HQR89PG+4X5 (Al Qalqali Beach: 25.335250 N, 56.377379 E)",
           "OpenStreetMap Relation 12497695 (Khorfakkan: 25.2605724..25.4201951 N, 56.2095438..56.3812886 E)",
           "OpenStreetMap 872858693 (Qidfa: 25.2804622..25.3262107 N, 56.3462507..56.3810187 E)",
           "Sharjah Emiri Decree No. 68 of 2025 (EPAA Sharjah; no public polygon in WDPA or OSM)"
@@ -32,11 +34,11 @@
         "type": "Polygon",
         "coordinates": [
           [
-            [56.34, 25.2805],
-            [56.395, 25.2805],
-            [56.395, 25.365],
-            [56.34, 25.365],
-            [56.34, 25.2805]
+            [56.366, 25.321],
+            [56.391, 25.321],
+            [56.391, 25.344],
+            [56.366, 25.344],
+            [56.366, 25.321]
           ]
         ]
       }

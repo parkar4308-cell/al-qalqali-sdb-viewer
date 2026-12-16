@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Al Qalqali Marine Area 3D Seabed Relative Depth Viewer</title>
+    <title>Al Qalqali Marine Reserve 3D Seabed Relative Depth Viewer</title>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230b6e84'/%3E%3C/svg%3E"
@@ -24,17 +24,14 @@
     <header class="site-header">
       <div class="container">
         <div class="header-top">
-          <h1>Al Qalqali Marine Area 3D Seabed Viewer</h1>
+          <h1>Al Qalqali Marine Reserve 3D Seabed Viewer</h1>
           <span class="aoi-badge">approximate area, not the official boundary</span>
         </div>
         <p class="hero-lead">
-          This viewer renders relative seabed relief from winter Sentinel-2 L2A satellite imagery.
+          This viewer renders relative seabed relief and an underwater seafloor concept for Al Qalqali Marine Reserve, Khorfakkan.
         </p>
         <p class="hero-meta">
-          WGS84 bounding box <code>[56.3400, 25.2805, 56.3950, 25.3650]</code> references
-          OpenStreetMap Relation 12497695 (Khorfakkan: 25.2605724 to 25.4201951 N, 56.2095438 to 56.3812886 E),
-          OpenStreetMap 872858693 (Qidfa: 25.2804622 to 25.3262107 N, 56.3462507 to 56.3810187 E),
-          and Sharjah Emiri Decree No. 68 of 2025.
+          WGS84 bounding box <code>[56.3660, 25.3210, 56.3910, 25.3440]</code> centers on Al Qalqali Beach Plus Code <code>7HQR89PG+4X5</code> (25.335250 N, 56.377379 E), OpenStreetMap Relation 12497695, OpenStreetMap 872858693, and Sharjah Emiri Decree No. 68 of 2025.
         </p>
         <p class="hero-meta" id="aoi-dimensions">
           Grid metadata loads from <code>data/sdb_metadata.json</code>.
@@ -47,6 +44,7 @@
             <li><a href="#data-section">Data</a></li>
             <li><a href="#limits-section">Limits</a></li>
             <li><a href="#field-data-section">In-Field Data</a></li>
+            <li><a href="#underwater-concept-section">Synthetic Underwater Concept</a></li>
             <li><a href="#next-steps-section">ICESat-2 Calibration</a></li>
             <li><a href="#repro-section">Reproducibility</a></li>
           </ul>
@@ -66,15 +64,18 @@
         <section id="viewer-section" class="page-section" aria-labelledby="heading-viewer">
           <h2 id="heading-viewer">1. The 3D Viewer</h2>
           <p class="section-prose">
-            Inspect the 10 m seabed surface from multiple angles. Compare the multi-date winter composite against a single winter scene.
+            Inspect the Al Qalqali cove seabed from multiple angles. Switch between measured 10 m Sentinel-2 depth, a single winter pass, and the synthetic underwater seafloor mode.
           </p>
 
           <div class="viewer-layout">
             <div class="viewer-stage-wrap">
               <div id="viewer-viewport" class="viewer-viewport">
+                <div id="synthetic-canvas-badge" class="synthetic-canvas-badge" hidden>
+                  SYNTHETIC + GENERATIVE AI CONCEPT — NOT MEASURED FIELD DATA
+                </div>
                 <canvas
                   id="seabed-canvas"
-                  aria-label="Interactive 3D seabed relative depth surface for Al Qalqali"
+                  aria-label="Interactive 3D seabed relative depth surface for Al Qalqali Marine Reserve"
                 ></canvas>
                 <div id="viewer-status" class="viewer-status" role="status">
                   Initializing 3D viewer...
@@ -91,11 +92,15 @@
                 <div class="segmented-options">
                   <label class="segmented-option">
                     <input type="radio" name="dataset-source" value="composite" checked />
-                    <span>Multi-date composite</span>
+                    <span>Multi-date composite (10 m measured)</span>
                   </label>
                   <label class="segmented-option">
                     <input type="radio" name="dataset-source" value="single" />
-                    <span>Single date</span>
+                    <span>Single date (10 m noise check)</span>
+                  </label>
+                  <label class="segmented-option">
+                    <input type="radio" name="dataset-source" value="underwater" />
+                    <span>Underwater seafloor (Synthetic + GenAI)</span>
                   </label>
                 </div>
               </fieldset>
@@ -109,7 +114,7 @@
                   </label>
                   <label class="segmented-option">
                     <input type="radio" name="surface-mode" value="true-color" />
-                    <span>True-colour</span>
+                    <span>True-colour / GenAI seafloor</span>
                   </label>
                   <label class="segmented-option">
                     <input type="radio" name="surface-mode" value="blended" />
@@ -134,9 +139,32 @@
                 />
               </div>
 
-              <button type="button" id="reset-camera-btn" class="action-btn">
-                Reset camera
-              </button>
+              <div class="control-group" id="visibility-control-group" hidden>
+                <div class="slider-header">
+                  <label for="visibility-slider" class="control-label">Underwater fog density</label>
+                  <output id="visibility-value" for="visibility-slider" class="slider-output">0.012</output>
+                </div>
+                <input
+                  type="range"
+                  id="visibility-slider"
+                  min="0.002"
+                  max="0.032"
+                  step="0.002"
+                  value="0.012"
+                />
+              </div>
+
+              <div class="preset-btn-row">
+                <button type="button" id="preset-dive-btn" class="action-btn action-btn-secondary">
+                  Dive underwater
+                </button>
+                <button type="button" id="preset-headland-btn" class="action-btn action-btn-secondary">
+                  Headland wall
+                </button>
+                <button type="button" id="reset-camera-btn" class="action-btn action-btn-secondary">
+                  Reset camera
+                </button>
+              </div>
 
               <div class="depth-legend">
                 <h3>Relative depth colour ramp</h3>
@@ -170,7 +198,7 @@
         <section id="method-section" class="page-section" aria-labelledby="heading-method">
           <h2 id="heading-method">2. The Method</h2>
           <p class="section-prose">
-            This pipeline uses deterministic equations only. It never uses generative AI or synthetic terrain.
+            The measured Sentinel-2 pipeline uses deterministic equations only. It never uses generative AI or synthetic terrain in the 10 m depth product.
           </p>
           <p class="section-prose">
             The Stumpf log-ratio computes relative depth as <code>pSDB = ln(1000 * B2) / ln(1000 * B3)</code> at 10 m pixel spacing.
@@ -196,7 +224,6 @@
                 </marker>
               </defs>
 
-              <!-- Row 1: Steps 1 to 4 -->
               <rect x="12" y="20" width="212" height="72" rx="6" fill="#ffffff" stroke="#0b6e84" stroke-width="1.5" />
               <text x="24" y="45" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#0f2230">1. Winter filter</text>
               <text x="24" y="67" font-family="Segoe UI, sans-serif" font-size="12" fill="#425868">Nov-Mar, 3 winters, &lt;20% cloud</text>
@@ -219,10 +246,8 @@
               <text x="756" y="45" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#0f2230">4. Median composite</text>
               <text x="756" y="67" font-family="Segoe UI, sans-serif" font-size="12" fill="#425868">Compute per-pixel winter median</text>
 
-              <!-- Connector from Row 1 to Row 2 -->
               <path d="M 855 92 L 855 112 L 118 112 L 118 128" fill="none" stroke="#0b6e84" stroke-width="2" marker-end="url(#arrow-head)" />
 
-              <!-- Row 2: Steps 5 to 8 -->
               <rect x="12" y="130" width="212" height="72" rx="6" fill="#ffffff" stroke="#0b6e84" stroke-width="1.5" />
               <text x="24" y="155" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#0f2230">5. NDWI land mask</text>
               <text x="24" y="177" font-family="Segoe UI, sans-serif" font-size="12" fill="#425868">Keep water: (B3 - B8)/(B3 + B8) &gt; 0</text>
@@ -263,7 +288,7 @@
 
           <div tabindex="0" role="region" aria-labelledby="scenes-table-caption" class="table-wrapper">
             <table class="scenes-table">
-              <caption id="scenes-table-caption">Sentinel-2 L2A winter scenes for Al Qalqali</caption>
+              <caption id="scenes-table-caption">Sentinel-2 L2A winter scenes for Al Qalqali Marine Reserve</caption>
               <thead>
                 <tr>
                   <th scope="col">Date</th>
@@ -342,8 +367,45 @@
           </div>
         </section>
 
+        <section id="underwater-concept-section" class="page-section" aria-labelledby="heading-underwater">
+          <h2 id="heading-underwater">6. Underwater Seafloor Concept (Synthetic and Generative AI)</h2>
+          <p class="status-callout">
+            SYNTHETIC + GENERATIVE AI CONCEPT — NOT MEASURED FIELD DATA. This section shows synthetic 5 m micro-relief and Generative AI textures separate from the 10 m Sentinel-2 dataset.
+          </p>
+          <p class="section-prose">
+            Script <code>03_generate_synthetic_seafloor.py</code> upsamples the measured Al Qalqali cove envelope by two times and adds seeded procedural boulders, coral shelves, and sand ripples.
+          </p>
+          <p class="section-prose" id="synthetic-zone-stats">
+            Synthetic underwater zone statistics load from <code>data/synthetic_seafloor.json</code>.
+          </p>
+
+          <div class="concept-gallery">
+            <figure class="concept-figure">
+              <img
+                src="assets/genai_underwater_concept.jpg"
+                alt="Generative AI diver perspective concept of Al Qalqali Marine Reserve underwater rocky wall, coral bommies, rippled sand, and a green sea turtle"
+                loading="lazy"
+              />
+              <figcaption>
+                Generative AI diver concept render of the Al Qalqali headland wall and coral shelf. This image illustrates expected Gulf of Oman reef structure and is not a real field photograph.
+              </figcaption>
+            </figure>
+
+            <figure class="concept-figure">
+              <img
+                src="assets/genai_seafloor_texture.jpg"
+                alt="Generative AI orthographic top-down seafloor texture showing volcanic rock, rippled sand, and brain corals"
+                loading="lazy"
+              />
+              <figcaption>
+                Generative AI top-down benthic texture draped inside the Three.js underwater mode. Synthetic 3D boulders and coral bommies sit over this surface.
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
         <section id="next-steps-section" class="page-section" aria-labelledby="heading-next-steps">
-          <h2 id="heading-next-steps">6. Next Steps: Calibration with ICESat-2</h2>
+          <h2 id="heading-next-steps">7. Next Steps: Calibration with ICESat-2</h2>
           <p class="status-callout">
             We did not run ICESat-2 calibration in this project. Every elevation in this viewer stays in uncalibrated relative pSDB units.
           </p>
@@ -361,15 +423,16 @@
         </section>
 
         <section id="repro-section" class="page-section" aria-labelledby="heading-repro">
-          <h2 id="heading-repro">7. Reproducibility</h2>
+          <h2 id="heading-repro">8. Reproducibility</h2>
           <p class="section-prose">
-            Inspect the deterministic pipeline scripts and boundary file below.
+            Inspect the pipeline scripts and boundary file below.
           </p>
 
           <ul class="repro-links">
             <li><a href="repro/01_gee_sdb_export.py">repro/01_gee_sdb_export.py</a></li>
             <li><a href="repro/01b_stac_sdb_export.py">repro/01b_stac_sdb_export.py</a></li>
             <li><a href="repro/02_geotiff_to_web_assets.py">repro/02_geotiff_to_web_assets.py</a></li>
+            <li><a href="repro/03_generate_synthetic_seafloor.py">repro/03_generate_synthetic_seafloor.py</a></li>
             <li><a href="repro/aoi_al_qalqali.geojson">repro/aoi_al_qalqali.geojson</a></li>
           </ul>
 
@@ -377,7 +440,7 @@
             Run these PowerShell 5.1 commands from the repository root folder:
           </p>
           <pre class="command-block"><code>python verify_env.py
-python scripts\01b_stac_sdb_export.py; python scripts\02_geotiff_to_web_assets.py
+python scripts\01b_stac_sdb_export.py; python scripts\02_geotiff_to_web_assets.py; python scripts\03_generate_synthetic_seafloor.py
 Set-Location site; python -m http.server 8000</code></pre>
         </section>
       </div>
@@ -386,7 +449,7 @@ Set-Location site; python -m http.server 8000</code></pre>
     <footer class="site-footer">
       <div class="container">
         <p>
-          Al Qalqali Marine Area 3D Seabed Viewer. Deterministic Sentinel-2 L2A Stumpf pSDB visualization.
+          Al Qalqali Marine Reserve 3D Seabed Viewer. Measured Sentinel-2 L2A Stumpf pSDB surface plus separate Synthetic and Generative AI underwater concept.
         </p>
       </div>
     </footer>
